@@ -1,0 +1,6 @@
+{
+  "name": "OSMSKART",
+  "description": "Modern full-stack eCommerce storefront with online payments, inventory management, order tracking, and a complete admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
