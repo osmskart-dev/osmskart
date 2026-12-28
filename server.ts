@@ -1950,6 +1950,10 @@ app.post('/api/admin/notifications/mark-read', requireAdmin, async (_req, res) =
   res.json({ success: true });
 });
 
+app.all('/api/*', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 // =========================================================================
 // 6. FRONTEND DEV MIDDLEWARE / PRODUCTION STATIC SERVING
 // =========================================================================
@@ -2028,7 +2032,13 @@ export { ErrorOverlay, createHotContext, injectQuery, removeStyle, updateStyle }
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start OSMSKART server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start OSMSKART server:', err);
+    process.exit(1);
+  });
+}
+
+export { app };
+export default app;
+

@@ -38,7 +38,9 @@ export interface DatabaseState {
   contactMessages: ContactMessage[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'osmskart-data')
+  : path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'osmskart-db.json');
 
 const HERO_IMG = '/src/assets/images/hero_flagship_showcase_1797693757468.jpg';
