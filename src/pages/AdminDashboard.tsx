@@ -181,10 +181,28 @@ export function AdminDashboard() {
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
       {/* Sidebar */}
       <aside className="lg:w-64 lg:min-h-screen bg-slate-950 text-slate-300 flex flex-col shrink-0 no-print">
-        <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
           <div>
             <p className="font-display text-lg font-extrabold text-white tracking-tight">OSMSKART</p>
             <p className="text-[11px] text-slate-400">Admin Console</p>
+          </div>
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg cursor-pointer whitespace-nowrap"
+            >
+              <Store className="w-3.5 h-3.5" />
+              Store
+            </button>
+            <button
+              type="button"
+              onClick={logoutAdmin}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-rose-600/20 hover:bg-rose-600 text-rose-200 hover:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
           </div>
         </div>
 
@@ -210,39 +228,53 @@ export function AdminDashboard() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 hidden lg:block space-y-2">
+        <div className="p-4 border-t border-slate-800 hidden lg:block space-y-2.5">
           <p className="text-xs text-slate-400 truncate">{adminEmail}</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg cursor-pointer"
-            >
-              <Store className="w-3.5 h-3.5" />
-              Store
-            </button>
-            <button
-              type="button"
-              onClick={logoutAdmin}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-900 hover:bg-rose-950 text-slate-200 hover:text-rose-300 rounded-lg cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg transition-colors cursor-pointer"
+          >
+            <Store className="w-3.5 h-3.5" />
+            View Storefront
+          </button>
+          <button
+            type="button"
+            onClick={logoutAdmin}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold bg-rose-600/20 hover:bg-rose-600 text-rose-200 hover:text-white rounded-lg transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Logout
+          </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
-        {section === 'overview' && <AdminOverview />}
-        {section === 'products' && <AdminProducts />}
-        {section === 'categories' && <AdminCategories />}
-        {section === 'inventory' && <AdminInventory />}
-        {section === 'orders' && <AdminOrders />}
-        {section === 'customers' && <AdminCustomers />}
-        {section === 'coupons' && <AdminCoupons />}
-        {section === 'notifications' && <AdminNotifications />}
-        {section === 'settings' && <AdminSettings />}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="hidden lg:flex items-center justify-between px-10 py-3.5 bg-white border-b border-slate-200 no-print">
+          <p className="text-xs text-slate-500">
+            Signed in as <span className="font-semibold text-slate-900">{adminEmail}</span>
+          </p>
+          <button
+            type="button"
+            onClick={logoutAdmin}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Logout
+          </button>
+        </div>
+        <div className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
+          {section === 'overview' && <AdminOverview />}
+          {section === 'products' && <AdminProducts />}
+          {section === 'categories' && <AdminCategories />}
+          {section === 'inventory' && <AdminInventory />}
+          {section === 'orders' && <AdminOrders />}
+          {section === 'customers' && <AdminCustomers />}
+          {section === 'coupons' && <AdminCoupons />}
+          {section === 'notifications' && <AdminNotifications />}
+          {section === 'settings' && <AdminSettings />}
+        </div>
       </div>
     </div>
   );
