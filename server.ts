@@ -20,6 +20,7 @@ import {
   publicUser,
   type DatabaseState,
 } from './server/store.js';
+import { getEmailProviderStatus, sendContactEmailToAdmin } from './server/email.js';
 import type {
   CartItem,
   DashboardStats,
@@ -96,11 +97,14 @@ function getIntegrationStatus(db: DatabaseState): IntegrationStatus {
     : db.adminPasswordHash
       ? 'claimed'
       : 'unconfigured';
+  const emailStatus = getEmailProviderStatus();
   return {
     razorpayConfigured: rzp.configured,
     razorpayKeyIdPreview: rzp.keyId ? `${rzp.keyId.slice(0, 8)}...` : '',
     adminPasscodeSource,
     notificationWebhookConfigured: Boolean(process.env.NOTIFICATION_WEBHOOK_URL?.trim()),
+    emailConfigured: emailStatus.configured,
+    emailProvider: emailStatus.provider,
     persistenceMode: 'express-json-store',
   };
 }
@@ -108,7 +112,7 @@ function getIntegrationStatus(db: DatabaseState): IntegrationStatus {
 async function emitNotification(
   db: DatabaseState,
   payload: Omit<NotificationRecord, 'id' | 'read' | 'dispatched' | 'createdAt'>
-): Promise<void> {
+): Promise<NotificationRecord> {
   const record: NotificationRecord = {
     ...payload,
     id: makeId('ntf'),
@@ -146,6 +150,7 @@ async function emitNotification(
       record.dispatched = false;
     }
   }
+  return record;
 }
 
 function calculateCouponDiscount(
@@ -596,24 +601,57 @@ app.post('/api/contact', async (req, res) => {
     res.status(400).json({ error: 'Please fill in your name, valid email, and message.' });
     return;
   }
-  await mutateDb(async (db) => {
+  const messageId = makeId('msg');
+  const createdAt = new Date().toISOString();
+  const cleanSubject = subject || 'Customer Inquiry';
+
+  const saved = await mutateDb(async (db) => {
+    const adminRecipient =
+      process.env.ADMIN_ALERT_EMAIL?.trim() || db.settings.supportEmail || 'osmskart@gmail.com';
     db.contactMessages.unshift({
-      id: makeId('msg'),
+      id: messageId,
       name,
       email,
-      subject: subject || 'Customer Inquiry',
+      subject: cleanSubject,
       message,
-      createdAt: new Date().toISOString(),
+      createdAt,
     });
-    await emitNotification(db, {
+    const record = await emitNotification(db, {
       type: 'CONTACT_MESSAGE',
-      channel: 'ADMIN',
-      recipient: db.settings.supportEmail,
+      channel: 'EMAIL',
+      recipient: adminRecipient,
       subject: `New inquiry: ${subject || name}`,
       message: `${name} (${email}): ${message}`,
     });
+    return { adminRecipient, notificationId: record.id, webhookDispatched: record.dispatched };
   });
-  res.status(201).json({ success: true, message: 'Message received. Our support team will reply shortly.' });
+
+  // Deliver immediately outside the DB mutation lock so email network latency never blocks orders.
+  const emailResult = await sendContactEmailToAdmin({
+    to: saved.adminRecipient,
+    customerName: name,
+    customerEmail: email,
+    subject: cleanSubject,
+    message,
+    messageId,
+    createdAt,
+  });
+
+  if (emailResult.sent) {
+    await mutateDb((db) => {
+      const target = db.notifications.find((n) => n.id === saved.notificationId);
+      if (target) target.dispatched = true;
+    });
+  }
+
+  const delivered = emailResult.sent || saved.webhookDispatched;
+  res.status(201).json({
+    success: true,
+    emailDelivered: emailResult.sent,
+    message: delivered
+      ? 'Message sent! Our support team has been notified.'
+      : 'Message received and logged in our support inbox. Our team will reply shortly.',
+  });
 });
 
 // =========================================================================

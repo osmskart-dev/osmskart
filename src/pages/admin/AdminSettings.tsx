@@ -296,11 +296,15 @@ export function AdminSettings() {
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3.5">
-              <p className="font-semibold text-slate-900">Notification Webhook</p>
-              <p className={`mt-1 font-medium ${integrations.notificationWebhookConfigured ? 'text-emerald-700' : 'text-slate-500'}`}>
-                {integrations.notificationWebhookConfigured
-                  ? 'Connected — outbound email/SMS/WhatsApp webhook active.'
-                  : 'Logging locally — set NOTIFICATION_WEBHOOK_URL to dispatch live emails or SMS.'}
+              <p className="font-semibold text-slate-900">Admin Email &amp; Alerts</p>
+              <p className={`mt-1 font-medium ${integrations.emailConfigured ? 'text-emerald-700' : 'text-amber-700'}`}>
+                {integrations.emailProvider === 'resend'
+                  ? `Connected via Resend API → ${settings.supportEmail}`
+                  : integrations.emailProvider === 'smtp'
+                    ? `Connected via SMTP → ${settings.supportEmail}`
+                    : integrations.emailProvider === 'webhook'
+                      ? 'Connected via outbound notification webhook.'
+                      : 'Inbox logging only — set RESEND_API_KEY or SMTP_USER & SMTP_PASS in server env to deliver live emails.'}
               </p>
             </div>
           </div>

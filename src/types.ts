@@ -294,6 +294,8 @@ export interface IntegrationStatus {
   razorpayKeyIdPreview: string;
   adminPasscodeSource: 'env' | 'claimed' | 'unconfigured';
   notificationWebhookConfigured: boolean;
+  emailConfigured: boolean;
+  emailProvider: 'resend' | 'smtp' | 'webhook' | 'none';
   persistenceMode: 'express-json-store';
 }
 
