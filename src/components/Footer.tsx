@@ -30,9 +30,18 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
           <div className="space-y-4">
-            <div className="font-display text-xl font-extrabold tracking-tight text-white">
-              {settings.storeName}
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              aria-label={settings.storeName}
+              className="inline-flex items-center bg-white rounded-xl px-3 py-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <img
+                src="/assets/aistudio/Osmskart_Dynamic_Shopping_Logo_7a2a19a7.png"
+                alt={settings.storeName}
+                className="h-12 w-auto object-contain"
+              />
+            </button>
             <p className="text-sm text-slate-400 leading-relaxed max-w-xs">
               {settings.tagline}
             </p>

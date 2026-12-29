@@ -82,19 +82,26 @@ export function AdminDashboard() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 bg-blue-50 text-blue-700 rounded-xl shrink-0">
-              <Lock className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="font-display text-xl font-bold text-slate-900">
-                {setupRequired ? 'First-Run Admin Setup' : 'OSMSKART Admin Sign In'}
-              </h1>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                {setupRequired
-                  ? 'No ADMIN_PASSCODE environment secret is set yet. Claim your administrator password once — it will be hashed with scrypt on the server and locked immediately.'
-                  : 'Enter your administrator password to manage catalog, inventory, orders, and settings.'}
-              </p>
+          <div className="space-y-4">
+            <img
+              src="/assets/aistudio/Osmskart_Dynamic_Shopping_Logo_7a2a19a7.png"
+              alt="OSMSKART"
+              className="h-14 w-auto object-contain mix-blend-multiply"
+            />
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 bg-blue-50 text-blue-700 rounded-xl shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-display text-xl font-bold text-slate-900">
+                  {setupRequired ? 'First-Run Admin Setup' : 'Admin Sign In'}
+                </h1>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {setupRequired
+                    ? 'No ADMIN_PASSCODE environment secret is set yet. Claim your administrator password once — it will be hashed with scrypt on the server and locked immediately.'
+                    : 'Enter your administrator password to manage catalog, inventory, orders, and settings.'}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -182,8 +189,19 @@ export function AdminDashboard() {
       {/* Sidebar */}
       <aside className="lg:w-64 lg:min-h-screen bg-slate-950 text-slate-300 flex flex-col shrink-0 no-print">
         <div className="px-4 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-          <div>
-            <p className="font-display text-lg font-extrabold text-white tracking-tight">OSMSKART</p>
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              aria-label="OSMSKART Home"
+              className="inline-flex items-center bg-white rounded-lg px-2.5 py-1 cursor-pointer"
+            >
+              <img
+                src="/assets/aistudio/Osmskart_Dynamic_Shopping_Logo_7a2a19a7.png"
+                alt="OSMSKART"
+                className="h-9 w-auto object-contain"
+              />
+            </button>
             <p className="text-[11px] text-slate-400">Admin Console</p>
           </div>
           <div className="flex items-center gap-2 lg:hidden">

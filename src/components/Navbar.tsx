@@ -52,13 +52,18 @@ export function Navbar() {
       )}
 
       <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand wordmark (single text element) */}
+        {/* Zone 1: Brand logo */}
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="font-display text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          aria-label={settings.storeName}
+          className="inline-flex items-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
         >
-          {settings.storeName}
+          <img
+            src="/assets/aistudio/Osmskart_Dynamic_Shopping_Logo_7a2a19a7.png"
+            alt={settings.storeName}
+            className="h-14 w-auto object-contain mix-blend-multiply"
+          />
         </button>
 
         {/* Zone 2: Primary navigation links */}
