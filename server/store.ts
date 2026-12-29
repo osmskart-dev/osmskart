@@ -560,7 +560,7 @@ export function createInitialSeed(): DatabaseState {
     socialLinks: {
       instagram: 'https://instagram.com/osmskart',
       twitter: 'https://x.com/osmskart',
-      facebook: 'https://facebook.com/osmskart',
+      facebook: 'https://www.facebook.com/p/Orignal-Tiger-King-Cream-100064026133387/',
       youtube: 'https://youtube.com/@osmskart',
     },
   };

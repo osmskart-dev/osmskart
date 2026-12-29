@@ -45,7 +45,12 @@ const DEFAULT_SETTINGS: StoreSettings = {
   emailNotificationsEnabled: true,
   smsNotificationsEnabled: false,
   whatsappNotificationsEnabled: false,
-  socialLinks: { instagram: '', twitter: '', facebook: '', youtube: '' },
+  socialLinks: {
+    instagram: '',
+    twitter: '',
+    facebook: 'https://www.facebook.com/p/Orignal-Tiger-King-Cream-100064026133387/',
+    youtube: '',
+  },
 };
 
 const GUEST_CART_KEY = 'osmskart_guest_cart_v1';

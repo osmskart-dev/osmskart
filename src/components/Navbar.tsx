@@ -23,7 +23,6 @@ export function Navbar() {
     { label: 'Categories', to: '/categories' },
     { label: 'Track Order', to: '/track' },
     { label: 'Support', to: '/contact' },
-    { label: 'Admin', to: '/admin' },
   ];
 
   const linkClass = (to: string) =>

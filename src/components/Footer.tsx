@@ -148,7 +148,21 @@ export function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} {settings.storeName}. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()}{' '}
+            <a
+              href="/admin"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                navigate('/admin');
+              }}
+              className="hover:text-slate-300 underline decoration-slate-700 hover:decoration-slate-400 underline-offset-2 transition-colors"
+            >
+              {settings.storeName}
+            </a>
+            . All rights reserved.
+          </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <button type="button" onClick={() => navigate('/policies/privacy')} className="hover:text-slate-300 cursor-pointer">
               Privacy Policy
