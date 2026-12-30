@@ -1,6 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  compareAndSwapSupabaseState,
+  fetchSupabaseState,
+  insertInitialSupabaseState,
+  isSupabaseConfigured,
+} from './supabase.js';
 import type {
   Banner,
   Brand,
@@ -640,35 +646,22 @@ export function createInitialSeed(): DatabaseState {
 }
 
 let cachedState: DatabaseState | null = null;
+let cachedVersion = 0;
 let writeQueue: Promise<void> = Promise.resolve();
+
+function mergeWithDefaults(parsed: Partial<DatabaseState>): DatabaseState {
+  const fallback = createInitialSeed();
+  return {
+    ...fallback,
+    ...parsed,
+    settings: { ...fallback.settings, ...(parsed.settings || {}) },
+  };
+}
 
 function ensureDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-}
-
-export function loadDb(): DatabaseState {
-  if (cachedState) return cachedState;
-  ensureDir();
-  if (fs.existsSync(DB_FILE)) {
-    try {
-      const raw = fs.readFileSync(DB_FILE, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<DatabaseState>;
-      const fallback = createInitialSeed();
-      cachedState = {
-        ...fallback,
-        ...parsed,
-        settings: { ...fallback.settings, ...(parsed.settings || {}) },
-      };
-      return cachedState;
-    } catch {
-      // Fall back to fresh seed if corrupted
-    }
-  }
-  cachedState = createInitialSeed();
-  saveDbSync(cachedState);
-  return cachedState;
 }
 
 function saveDbSync(state: DatabaseState): void {
@@ -679,17 +672,90 @@ function saveDbSync(state: DatabaseState): void {
 }
 
 /**
+ * Synchronizes the in-memory store with Supabase before handling an API request.
+ * Instant no-op when Supabase env vars are not configured.
+ */
+export async function ensureDbSynced(): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const remote = await fetchSupabaseState();
+  if (remote) {
+    cachedState = mergeWithDefaults(remote.data);
+    cachedVersion = remote.version;
+    return;
+  }
+  // Empty table: seed once with initial catalog and settings.
+  const seed = createInitialSeed();
+  const inserted = await insertInitialSupabaseState(seed);
+  if (inserted.inserted) {
+    cachedState = seed;
+    cachedVersion = inserted.version;
+    return;
+  }
+  // Another instance inserted concurrently; fetch authoritative row.
+  const reloaded = await fetchSupabaseState();
+  if (!reloaded) {
+    throw new Error('Database initialization did not persist.');
+  }
+  cachedState = mergeWithDefaults(reloaded.data);
+  cachedVersion = reloaded.version;
+}
+
+export function loadDb(): DatabaseState {
+  if (cachedState) return cachedState;
+  if (isSupabaseConfigured()) {
+    // Avoid writing local JSON when Supabase is the configured store;
+    // ensureDbSynced() loads authoritative data on every /api request.
+    return createInitialSeed();
+  }
+  ensureDir();
+  if (fs.existsSync(DB_FILE)) {
+    try {
+      const raw = fs.readFileSync(DB_FILE, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<DatabaseState>;
+      cachedState = mergeWithDefaults(parsed);
+      return cachedState;
+    } catch {
+      // Fall back to fresh seed if corrupted
+    }
+  }
+  cachedState = createInitialSeed();
+  saveDbSync(cachedState);
+  return cachedState;
+}
+
+/**
  * Serializes mutations across concurrent requests so stock validation
  * and deduction remain atomic without overselling or lost writes.
+ * Uses optimistic version locking when backed by Supabase.
  */
 export async function mutateDb<T>(fn: (db: DatabaseState) => T | Promise<T>): Promise<T> {
   let result!: T;
   let thrown: unknown;
   const run = async () => {
-    const db = loadDb();
     try {
-      result = await fn(db);
-      saveDbSync(db);
+      if (isSupabaseConfigured()) {
+        const MAX_ATTEMPTS = 3;
+        for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+          await ensureDbSynced();
+          const base = cachedState || createInitialSeed();
+          const draft = structuredClone(base);
+          const attemptResult = await fn(draft);
+          const swapped = await compareAndSwapSupabaseState(draft, cachedVersion);
+          if (swapped.ok && swapped.newVersion !== undefined) {
+            cachedState = draft;
+            cachedVersion = swapped.newVersion;
+            result = attemptResult;
+            return;
+          }
+        }
+        throw new Error('Concurrent database update conflict. Please retry.');
+      }
+
+      const db = loadDb();
+      const draft = structuredClone(db);
+      result = await fn(draft);
+      cachedState = draft;
+      saveDbSync(draft);
     } catch (err) {
       thrown = err;
     }

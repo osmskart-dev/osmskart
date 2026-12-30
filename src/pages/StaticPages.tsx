@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { apiRequest } from '../lib/api';
+import { ContactUsForm } from '../components/ContactUsForm';
 
 export function AboutPage() {
   const { settings, navigate } = useStore();
@@ -39,75 +39,26 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
-  const { settings, notify } = useStore();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSending(true);
-    try {
-      const res = await apiRequest<{ message: string }>('/api/contact', {
-        method: 'POST',
-        body: { name, email, subject, message },
-      });
-      notify(res.message);
-      setName('');
-      setEmail('');
-      setSubject('');
-      setMessage('');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to send message.', 'error');
-    } finally {
-      setSending(false);
-    }
-  };
+  const { settings } = useStore();
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-5 space-y-5">
-          <h1 className="font-display text-3xl font-bold text-slate-900 tracking-tight">Contact Support</h1>
+          <h1 className="font-display text-3xl font-bold text-slate-900 tracking-tight">Contact Us</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Questions about an existing order, bulk business orders, warranty claims, or product specs? Reach out and our Bengaluru team will respond promptly.
+            Questions about an existing order, bulk business orders, warranty claims, or product specs? Send us a query and our team will respond promptly.
           </p>
           <div className="text-sm text-slate-700 space-y-2 pt-3 border-t border-slate-200">
-            <p><span className="font-semibold">Email:</span> {settings.supportEmail}</p>
+            <p><span className="font-semibold">Email:</span> {settings.supportEmail || 'osmskart@gmail.com'}</p>
             <p><span className="font-semibold">Phone:</span> {settings.supportPhone}</p>
             <p><span className="font-semibold">Address:</span> {settings.businessAddress}</p>
             <p className="font-mono text-xs text-slate-500 pt-1">GSTIN: {settings.gstNumber}</p>
           </div>
         </div>
-        <form onSubmit={handleSubmit} className="md:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Your Name *</label>
-              <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg" />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
-            <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Order inquiry, return request, etc." className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
-            <textarea required rows={4} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg" />
-          </div>
-          <button
-            type="submit"
-            disabled={sending}
-            className="px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg cursor-pointer"
-          >
-            {sending ? 'Sending...' : 'Send Message'}
-          </button>
-        </form>
+        <div className="md:col-span-7">
+          <ContactUsForm title="Send a Query" />
+        </div>
       </div>
     </main>
   );

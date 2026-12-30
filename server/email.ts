@@ -38,32 +38,43 @@ export async function sendContactEmailToAdmin(params: {
   to: string;
   customerName: string;
   customerEmail: string;
+  customerPhone?: string;
   subject: string;
   message: string;
   messageId: string;
   createdAt: string;
 }): Promise<EmailSendResult> {
-  const safeSubject = stripHeaderControls(`[OSMSKART Contact] ${params.subject || params.customerName}`);
+  const safeSubject = stripHeaderControls(`[OSMSKART Contact Us] ${params.subject || params.customerName}`);
   const safeReplyTo = stripHeaderControls(params.customerEmail);
   const safeTo = stripHeaderControls(params.to || 'osmskart@gmail.com');
 
   const textBody = [
-    'New customer inquiry received via OSMSKART Contact Support.',
+    'New customer query received via OSMSKART Contact Us form.',
     '',
     `Reference ID: ${params.messageId}`,
     `Submitted At: ${params.createdAt}`,
     `Customer Name: ${params.customerName}`,
     `Customer Email: ${params.customerEmail}`,
-    `Subject: ${params.subject || 'Customer Inquiry'}`,
+    params.customerPhone ? `Phone / WhatsApp: ${params.customerPhone}` : '',
+    `Subject: ${params.subject || 'Customer Query'}`,
     '',
     'Message:',
     params.message,
-  ].join('\n');
+  ]
+    .filter((line, idx) => line !== '' || idx === 1 || idx === 7)
+    .join('\n');
+
+  const phoneRow = params.customerPhone
+    ? `<tr>
+            <td style="padding: 6px 0; color: #64748b;"><strong>Phone</strong></td>
+            <td style="padding: 6px 0; color: #0f172a;">${escapeHtml(params.customerPhone)}</td>
+          </tr>`
+    : '';
 
   const htmlBody = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #0f172a; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #0f172a; color: #ffffff; padding: 18px 24px;">
-        <h2 style="margin: 0; font-size: 18px;">New Contact Support Message</h2>
+        <h2 style="margin: 0; font-size: 18px;">New Contact Us Customer Query</h2>
         <p style="margin: 4px 0 0; font-size: 12px; color: #cbd5e1;">OSMSKART Admin Alert &bull; Ref: ${escapeHtml(params.messageId)}</p>
       </div>
       <div style="padding: 24px; background: #ffffff;">
@@ -76,9 +87,10 @@ export async function sendContactEmailToAdmin(params: {
             <td style="padding: 6px 0; color: #64748b;"><strong>Reply-To</strong></td>
             <td style="padding: 6px 0;"><a href="mailto:${escapeHtml(params.customerEmail)}" style="color: #1d4ed8;">${escapeHtml(params.customerEmail)}</a></td>
           </tr>
+          ${phoneRow}
           <tr>
             <td style="padding: 6px 0; color: #64748b;"><strong>Subject</strong></td>
-            <td style="padding: 6px 0; color: #0f172a;">${escapeHtml(params.subject || 'Customer Inquiry')}</td>
+            <td style="padding: 6px 0; color: #0f172a;">${escapeHtml(params.subject || 'Customer Query')}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; color: #64748b;"><strong>Time</strong></td>

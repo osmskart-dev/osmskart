@@ -14,12 +14,14 @@ import {
   type AuthedRequest,
 } from './server/auth.js';
 import {
+  ensureDbSynced,
   loadDb,
   makeId,
   mutateDb,
   publicUser,
   type DatabaseState,
 } from './server/store.js';
+import { isSupabaseConfigured } from './server/supabase.js';
 import { getEmailProviderStatus, sendContactEmailToAdmin } from './server/email.js';
 import type {
   CartItem,
@@ -44,6 +46,24 @@ app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
+});
+
+// Keep in-memory view synced with Supabase on every API request when configured.
+// Instant no-op when running in local JSON store mode.
+app.use('/api', async (_req, res, next) => {
+  if (!isSupabaseConfigured()) {
+    next();
+    return;
+  }
+  try {
+    await ensureDbSynced();
+    next();
+  } catch (err) {
+    console.error('Database sync failed:', err instanceof Error ? err.message : err);
+    res.status(503).json({
+      error: 'Database temporarily unavailable. Please verify Supabase setup and try again.',
+    });
+  }
 });
 
 function isSafeUrl(raw: unknown): boolean {
@@ -98,6 +118,7 @@ function getIntegrationStatus(db: DatabaseState): IntegrationStatus {
       ? 'claimed'
       : 'unconfigured';
   const emailStatus = getEmailProviderStatus();
+  const supabaseConfigured = isSupabaseConfigured();
   return {
     razorpayConfigured: rzp.configured,
     razorpayKeyIdPreview: rzp.keyId ? `${rzp.keyId.slice(0, 8)}...` : '',
@@ -105,7 +126,8 @@ function getIntegrationStatus(db: DatabaseState): IntegrationStatus {
     notificationWebhookConfigured: Boolean(process.env.NOTIFICATION_WEBHOOK_URL?.trim()),
     emailConfigured: emailStatus.configured,
     emailProvider: emailStatus.provider,
-    persistenceMode: 'express-json-store',
+    supabaseConfigured,
+    persistenceMode: supabaseConfigured ? 'supabase' : 'express-json-store',
   };
 }
 
@@ -595,6 +617,7 @@ app.post('/api/newsletter', async (req, res) => {
 app.post('/api/contact', async (req, res) => {
   const name = cleanStr(req.body.name, 100);
   const email = cleanStr(req.body.email, 160).toLowerCase();
+  const phone = cleanStr(req.body.phone, 24);
   const subject = cleanStr(req.body.subject, 160);
   const message = cleanStr(req.body.message, 2000);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) {
@@ -603,7 +626,7 @@ app.post('/api/contact', async (req, res) => {
   }
   const messageId = makeId('msg');
   const createdAt = new Date().toISOString();
-  const cleanSubject = subject || 'Customer Inquiry';
+  const cleanSubject = subject || 'Customer Query';
 
   const saved = await mutateDb(async (db) => {
     const adminRecipient =
@@ -612,6 +635,7 @@ app.post('/api/contact', async (req, res) => {
       id: messageId,
       name,
       email,
+      ...(phone ? { phone } : {}),
       subject: cleanSubject,
       message,
       createdAt,
@@ -620,8 +644,8 @@ app.post('/api/contact', async (req, res) => {
       type: 'CONTACT_MESSAGE',
       channel: 'EMAIL',
       recipient: adminRecipient,
-      subject: `New inquiry: ${subject || name}`,
-      message: `${name} (${email}): ${message}`,
+      subject: `Contact Us: ${subject || name}`,
+      message: `${name} (${email}${phone ? `, ${phone}` : ''}): ${message}`,
     });
     return { adminRecipient, notificationId: record.id, webhookDispatched: record.dispatched };
   });
@@ -631,6 +655,7 @@ app.post('/api/contact', async (req, res) => {
     to: saved.adminRecipient,
     customerName: name,
     customerEmail: email,
+    customerPhone: phone || undefined,
     subject: cleanSubject,
     message,
     messageId,
@@ -649,8 +674,8 @@ app.post('/api/contact', async (req, res) => {
     success: true,
     emailDelivered: emailResult.sent,
     message: delivered
-      ? 'Message sent! Our support team has been notified.'
-      : 'Message received and logged in our support inbox. Our team will reply shortly.',
+      ? `Your query was sent immediately to ${saved.adminRecipient}.`
+      : 'Your query has been saved in our Admin Inbox. Our team will reply shortly.',
   });
 });
 

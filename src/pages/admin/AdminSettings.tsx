@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Mail, RefreshCw, Trash2 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { apiRequest } from '../../lib/api';
 import { formatDate, formatDateTime, formatINR } from '../../lib/format';
@@ -139,74 +139,148 @@ export function AdminNotifications() {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [newsletterCount, setNewsletterCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const load = async () => {
-    const res = await apiRequest<{
-      notifications: NotificationRecord[];
-      contactMessages: ContactMessage[];
-      newsletterCount: number;
-    }>('/api/admin/notifications', { token: adminToken });
-    setNotifications(res.notifications);
-    setMessages(res.contactMessages);
-    setNewsletterCount(res.newsletterCount);
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest<{
+        notifications: NotificationRecord[];
+        contactMessages: ContactMessage[];
+        newsletterCount: number;
+      }>('/api/admin/notifications', { token: adminToken });
+      setNotifications(res.notifications);
+      setMessages(res.contactMessages);
+      setNewsletterCount(res.newsletterCount);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load inbox.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    void load().catch(() => {});
+    void load();
   }, [adminToken]);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">Notifications &amp; Inbox</h1>
-          <p className="text-sm text-slate-500">Order events, low-stock alerts, contact inquiries, and {newsletterCount} newsletter subscribers.</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900">Admin Inbox &amp; Alerts</h1>
+          <p className="text-sm text-slate-500">
+            {messages.length} contact {messages.length === 1 ? 'inquiry' : 'inquiries'} · {unreadCount} unread alerts · {newsletterCount} newsletter subscribers.
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={async () => {
-            await apiRequest('/api/admin/notifications/mark-read', { method: 'POST', token: adminToken });
-            notify('Marked all notifications as read.', 'info');
-            await load();
-          }}
-          className="px-4 py-2 text-xs font-semibold border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
-        >
-          Mark All Read
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 rounded-lg cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await apiRequest('/api/admin/notifications/mark-read', { method: 'POST', token: adminToken });
+              notify('Marked all notifications as read.', 'info');
+              await load();
+            }}
+            className="px-4 py-2 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 rounded-lg cursor-pointer"
+          >
+            Mark All Read
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
-        {notifications.map((n) => (
-          <div key={n.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">{n.subject}</p>
-              <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
-              <p className="text-[11px] text-slate-400 mt-1">{n.channel} · {n.recipient} · {formatDateTime(n.createdAt)}</p>
-            </div>
-            <span className={`text-xs font-semibold ${n.read ? 'text-slate-400' : 'text-blue-700'}`}>
-              {n.read ? 'Read' : 'Unread'}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {messages.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-slate-900">Customer Contact Messages</h2>
-          <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
-            {messages.map((m) => (
-              <div key={m.id} className="p-4">
-                <div className="flex justify-between gap-2 text-sm">
-                  <span className="font-semibold text-slate-900">{m.subject}</span>
-                  <span className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">{m.name} · {m.email}</p>
-                <p className="text-sm text-slate-700 mt-2">{m.message}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+      {error && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl">
+          {error}
+        </div>
       )}
+
+      {/* Always-visible Customer Contact Messages (Admin Inbox) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-slate-900">
+            Customer Inbox ({messages.length})
+          </h2>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+          {loading && messages.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">Loading inbox messages...</div>
+          ) : messages.length === 0 ? (
+            <div className="p-8 text-center space-y-2">
+              <Mail className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-medium text-slate-700">No customer messages yet</p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Messages submitted through the Contact Support page will appear here immediately.
+              </p>
+            </div>
+          ) : (
+            messages.map((m) => (
+              <div key={m.id} className="p-5 space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{m.subject || 'Customer Inquiry'}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {m.name} · <span className="text-slate-700 font-medium">{m.email}</span>
+                      {m.phone ? <> · <span className="text-slate-700 font-medium">{m.phone}</span></> : null}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-500">{formatDateTime(m.createdAt)}</span>
+                    <a
+                      href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(`Re: ${m.subject || 'Your OSMSKART inquiry'}`)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Reply
+                    </a>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed pt-1">{m.message}</p>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-bold text-slate-900">
+          Store Alerts &amp; Activity ({notifications.length})
+        </h2>
+        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+          {loading && notifications.length === 0 ? (
+            <div className="p-6 text-center text-sm text-slate-500">Loading alerts...</div>
+          ) : notifications.length === 0 ? (
+            <div className="p-6 text-center text-sm text-slate-500">No alerts yet.</div>
+          ) : (
+            notifications.map((n) => (
+              <div key={n.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">{n.subject}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {n.channel} · {n.recipient} · {formatDateTime(n.createdAt)}
+                    {n.dispatched ? ' · Delivered' : ''}
+                  </p>
+                </div>
+                <span className={`text-xs font-semibold shrink-0 ${n.read ? 'text-slate-400' : 'text-blue-700'}`}>
+                  {n.read ? 'Read' : 'Unread'}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -291,8 +365,10 @@ export function AdminSettings() {
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3.5">
               <p className="font-semibold text-slate-900">Database Persistence</p>
-              <p className="mt-1 font-medium text-slate-700">
-                Server-side persistent JSON store with atomic inventory writes. (Firebase setup was declined.)
+              <p className={`mt-1 font-medium ${integrations.supabaseConfigured ? 'text-emerald-700' : 'text-amber-700'}`}>
+                {integrations.supabaseConfigured
+                  ? 'Connected to Supabase PostgreSQL (persistent cloud storage).'
+                  : 'Local JSON store active — set SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY in server env to persist in Supabase.'}
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3.5">

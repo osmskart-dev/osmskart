@@ -6,6 +6,7 @@ import { formatINR } from '../lib/format';
 import type { Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { SmartImage } from '../components/SmartImage';
+import { ContactUsForm } from '../components/ContactUsForm';
 
 type ShowcaseTab = 'featured' | 'trending' | 'bestSeller' | 'newArrival';
 
@@ -298,6 +299,28 @@ export function HomePage() {
                 </figcaption>
               </figure>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Us Query Form */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <div className="border-t border-slate-200 pt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Need Help? Send Us a Query
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Have a question about any product, delivery timeline, or order? Fill out the Contact Us form and your message goes straight to our team at{' '}
+              <span className="font-semibold text-slate-900">osmskart@gmail.com</span>.
+            </p>
+            <div className="pt-2 space-y-1.5 text-sm text-slate-600">
+              <p><span className="font-semibold text-slate-900">Direct Email:</span> osmskart@gmail.com</p>
+              <p><span className="font-semibold text-slate-900">Fast Reply:</span> We respond promptly to every customer query.</p>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <ContactUsForm title="Contact Us" compact />
           </div>
         </div>
       </section>

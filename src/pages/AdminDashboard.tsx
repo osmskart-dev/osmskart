@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  Bell,
   Boxes,
   FolderKanban,
+  Inbox,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -180,7 +180,7 @@ export function AdminDashboard() {
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'coupons', label: 'Coupons', icon: Tag },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'notifications', label: 'Inbox & Alerts', icon: Inbox },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 

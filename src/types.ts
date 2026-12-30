@@ -284,6 +284,7 @@ export interface ContactMessage {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   subject: string;
   message: string;
   createdAt: string;
@@ -296,7 +297,8 @@ export interface IntegrationStatus {
   notificationWebhookConfigured: boolean;
   emailConfigured: boolean;
   emailProvider: 'resend' | 'smtp' | 'webhook' | 'none';
-  persistenceMode: 'express-json-store';
+  supabaseConfigured: boolean;
+  persistenceMode: 'supabase' | 'express-json-store';
 }
 
 export interface DashboardStats {

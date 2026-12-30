@@ -22,7 +22,7 @@ export function Navbar() {
     { label: 'Shop', to: '/shop' },
     { label: 'Categories', to: '/categories' },
     { label: 'Track Order', to: '/track' },
-    { label: 'Support', to: '/contact' },
+    { label: 'Contact Us', to: '/contact' },
   ];
 
   const linkClass = (to: string) =>
